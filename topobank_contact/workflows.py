@@ -463,7 +463,7 @@ and the attributes
 
         # Get low level topography from SurfaceTopography model
         with timer("read topography"):
-            topography = topography.topography()
+            topography = topography.read()
 
         if topography.dim == 1:
             raise IncompatibleTopographyException(

@@ -1,5 +1,10 @@
 # Changelog for plugin *topobank-contact*
 
+## 1.9.1 (not yet released)
+
+- MAINT: Read measurements with `Topography.read`, as TopoBank 1.75 removes
+  `Topography.topography`
+
 ## 1.9.0 (2026-08-02)
 
 - ENH: New optional `elastic_modulus` and `elastic_modulus_unit` parameters render
