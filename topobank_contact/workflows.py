@@ -1,5 +1,7 @@
 import json
 import logging
+import math
+import re
 import tempfile
 from typing import Literal, Union
 
@@ -309,6 +311,65 @@ def _contact_at_given_load(
     )
 
 
+#: Directory of the detailed results of one calculation step in storage; the
+#: number counts the steps in the order they were computed
+_STEP_DIRECTORY = re.compile(r"^step-(\d+)$")
+
+#: Entries of result.json that hold one value per calculation step
+_PER_STEP_KEYS = [
+    "mean_pressures",
+    "mean_forces",
+    "total_contact_areas",
+    "mean_displacements",
+    "mean_gaps",
+    "converged",
+    "data_paths",
+]
+
+
+def _step_directory(data_path):
+    """Name of the directory of a step, without any storage prefix."""
+    return str(data_path).rstrip("/").rsplit("/", 1)[-1]
+
+
+def _download_step_order(metadata):
+    """
+    Order the calculation steps of a result for download.
+
+    Steps are ordered by increasing mean pressure. Steps without a finite mean
+    pressure come last, and steps of equal pressure stay in the order in which
+    they were computed.
+
+    Parameters
+    ----------
+    metadata : dict
+        Contents of the result's result.json.
+
+    Returns
+    -------
+    order : list of int
+        Indices into the per-step entries of `metadata`, in download order.
+    computation_steps : list of int
+        For each entry of `metadata`, the step's position in the order of
+        computation.
+    """
+    data_paths = metadata["data_paths"]
+    computation_steps = []
+    for i, data_path in enumerate(data_paths):
+        match = _STEP_DIRECTORY.match(_step_directory(data_path))
+        computation_steps.append(int(match.group(1)) if match else i)
+
+    def key(i):
+        try:
+            pressure = float(metadata["mean_pressures"][i])
+        except (TypeError, ValueError, IndexError, KeyError):
+            pressure = math.nan
+        finite = math.isfinite(pressure)
+        return (not finite, pressure if finite else 0.0, computation_steps[i])
+
+    return sorted(range(len(data_paths)), key=key), computation_steps
+
+
 class BoundaryElementMethod(WorkflowImplementation):
     class Meta:
         name = "topobank_contact.boundary_element_method"
@@ -328,8 +389,13 @@ class BoundaryElementMethod(WorkflowImplementation):
 Contents of a contact mechanics result
 ======================================
 
+The calculation steps are ordered by increasing mean pressure and numbered
+consecutively in that order, starting at 0: 'step-0' is the step with the
+lowest pressure. Steps whose mean pressure is not a number come last. This is
+not necessarily the order in which the steps were computed.
+
 'result.json' contains the data of the summary plots, one entry per calculation
-step, in particular:
+step in the order above, in particular:
 
 - 'mean_pressures': mean pressure in units of the contact modulus E*. The mean
   pressure is the total force divided by the nominal area of contact A0.
@@ -337,6 +403,8 @@ step, in particular:
 - 'mean_gaps': mean gap u, in units of the RMS height h_rms
 - 'converged': whether the calculation converged within the given limit
 - 'data_paths': the directory holding the detailed results of this step
+- 'computation_steps': the position of this step in the order of computation,
+  starting at 0
 
 Each of those directories contains:
 
@@ -365,6 +433,47 @@ and the attributes
         implementations = {
             Topography: "topography_implementation",
         }
+
+    @classmethod
+    def download_layout(cls, result, filenames):
+        """
+        Present the calculation steps in a downloaded archive in order of
+        increasing mean pressure.
+
+        Steps are stored in the order they were computed, which need not be the
+        order of their pressures. In the archive the step directories are
+        renumbered consecutively in order of pressure, and result.json is
+        rewritten to match; the stored files stay as they are.
+        """
+        metadata = result.result_metadata
+        data_paths = metadata.get("data_paths")
+        if not data_paths:
+            return {}
+        order, computation_steps = _download_step_order(metadata)
+        renamed = {
+            _step_directory(data_paths[i]): f"step-{k}" for k, i in enumerate(order)
+        }
+
+        layout = {}
+        for filename in filenames:
+            directory, separator, rest = filename.partition("/")
+            if separator and directory in renamed:
+                layout[filename] = (f"{renamed[directory]}/{rest}", None)
+
+        if "result.json" in filenames:
+            metadata = dict(metadata)
+            for key in _PER_STEP_KEYS:
+                values = metadata.get(key)
+                if isinstance(values, list) and len(values) == len(data_paths):
+                    metadata[key] = [values[i] for i in order]
+            metadata["data_paths"] = [f"step-{k}" for k in range(len(order))]
+            metadata["computation_steps"] = [computation_steps[i] for i in order]
+            layout["result.json"] = (
+                "result.json",
+                json.dumps(metadata, cls=ExtendedJSONEncoder).encode("utf-8"),
+            )
+
+        return layout
 
     class Parameters(WorkflowImplementation.Parameters):
         # Nonperiodic or periodic boundary conditions; if None, choose from topography's
