@@ -64,7 +64,6 @@ def contact_mechanics_card_view(request, **kwargs):
 
         context["plotConfiguration"] = {
             "dataSources": data_sources_dict,
-            "outputBackend": settings.BOKEH_OUTPUT_BACKEND,
         }
 
     context["limitsToFunctionKwargs"] = settings.CONTACT_MECHANICS_KWARGS_LIMITS
