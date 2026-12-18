@@ -389,13 +389,16 @@ class BoundaryElementMethod(WorkflowImplementation):
 Contents of a contact mechanics result
 ======================================
 
-The calculation steps are ordered by increasing mean pressure and numbered
-consecutively in that order, starting at 0: 'step-0' is the step with the
-lowest pressure. Steps whose mean pressure is not a number come last. This is
-not necessarily the order in which the steps were computed.
+If 'result.json' contains the list 'computation_steps', the calculation steps
+are ordered by increasing mean pressure and numbered consecutively in that
+order, starting at 0: 'step-0' is the step with the lowest pressure. Steps
+whose mean pressure is not a number come last. This is not necessarily the
+order in which the steps were computed. Without 'computation_steps' (archives
+created by older versions of TopoBank), the steps are numbered in the order in
+which they were computed, which need not be the order of their pressures.
 
 'result.json' contains the data of the summary plots, one entry per calculation
-step in the order above, in particular:
+step in the order of the step numbers, in particular:
 
 - 'mean_pressures': mean pressure in units of the contact modulus E*. The mean
   pressure is the total force divided by the nominal area of contact A0.
@@ -403,8 +406,8 @@ step in the order above, in particular:
 - 'mean_gaps': mean gap u, in units of the RMS height h_rms
 - 'converged': whether the calculation converged within the given limit
 - 'data_paths': the directory holding the detailed results of this step
-- 'computation_steps': the position of this step in the order of computation,
-  starting at 0
+- 'computation_steps' (if present): the position of this step in the order of
+  computation, starting at 0
 
 Each of those directories contains:
 

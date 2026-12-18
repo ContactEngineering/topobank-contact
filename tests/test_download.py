@@ -130,3 +130,27 @@ def test_downloaded_archive_orders_steps_by_pressure(unordered_contact_analysis)
                 == f"computed {computed}".encode()
             )
         assert "increasing mean pressure" in archive.read("README.txt").decode()
+
+
+def test_downloaded_readme_matches_the_step_numbering(unordered_contact_analysis):
+    """The README describes the archive whether or not TopoBank applied the
+    pressure order: without the order, result.json has no `computation_steps`
+    and the steps keep the numbers they were computed with."""
+    from topobank.analysis.export_zip import export_results_zip
+
+    data = io.BytesIO()
+    export_results_zip(data, [unordered_contact_analysis])
+    data.seek(0)
+    with zipfile.ZipFile(data) as archive:
+        directory = [
+            name.split("/")[0] for name in archive.namelist() if "/" in name
+        ][0]
+        metadata = json.loads(archive.read(f"{directory}/result.json"))
+        readme = archive.read("README.txt").decode()
+    # Both cases are described, and the archive tells which one applies
+    assert "If 'result.json' contains the list 'computation_steps'" in readme
+    assert "Without 'computation_steps'" in readme
+    if "computation_steps" not in metadata:
+        assert metadata["data_paths"] == unordered_contact_analysis.result_metadata[
+            "data_paths"
+        ]
