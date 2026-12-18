@@ -19,6 +19,8 @@ v1.9.1 (not yet released)
 -------------------------
 
 - MAINT: Works with TopoBank 1.75
+- ENH: The ZIP download lists the calculation steps by increasing pressure,
+  numbered consecutively, and records the order in which they were computed
 
 v1.9.0 (02Aug26)
 ----------------
