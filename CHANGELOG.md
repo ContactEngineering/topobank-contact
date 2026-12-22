@@ -18,7 +18,7 @@ Style for this changelog (keep to it so entries stay uniform):
 v1.9.1 (22Dec26)
 ----------------
 
-- MAINT: Works with TopoBank 1.77 and topobank-rest-api 1.5
+- MAINT: Works with TopoBank 1.77 and topobank-rest-api 1.2
 
 v1.9.0 (02Aug26)
 ----------------
