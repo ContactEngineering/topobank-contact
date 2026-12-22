@@ -15,10 +15,10 @@ Style for this changelog (keep to it so entries stay uniform):
 - Small related fixes may share one bullet. No trailing period on bullets.
 -->
 
-v1.9.1 (not yet released)
--------------------------
+v1.9.1 (22Dec26)
+----------------
 
-- MAINT: Works with TopoBank 1.75
+- MAINT: Works with TopoBank 1.77 and topobank-rest-api 1.2
 
 v1.9.0 (02Aug26)
 ----------------
