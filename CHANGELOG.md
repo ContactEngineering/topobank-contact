@@ -15,6 +15,11 @@ Style for this changelog (keep to it so entries stay uniform):
 - Small related fixes may share one bullet. No trailing period on bullets.
 -->
 
+v1.9.3 (not yet released)
+-------------------------
+
+- MAINT: Requires the TopoBank release after 1.77.1
+
 v1.9.2 (23Dec26)
 ----------------
 - CI: A release tag creates its page on GitHub from the changelog and uploads the
