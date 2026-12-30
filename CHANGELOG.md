@@ -15,8 +15,12 @@ Style for this changelog (keep to it so entries stay uniform):
 - Small related fixes may share one bullet. No trailing period on bullets.
 -->
 
-v1.9.2 (23Dec26)
+v1.9.2 (30Dec26)
 ----------------
+
+- BUG: The contact area and contact maps of calculations with a hardness include
+  the points that deform plastically; the area was far too small since v1.9.0,
+  and existing results are computed again
 - CI: A release tag creates its page on GitHub from the changelog and uploads the
   package to PyPI
 - CI: New commits are checked for passwords, keys and tokens

@@ -51,14 +51,18 @@ def _extract_contacting_points(opt, force_xy):
     constraint is active ('active_set'), which is more accurate than
     thresholding the force field. The active set is reported on the
     (possibly padded) computational domain and needs to be cropped to the
-    topography region, exactly like the displacement field `opt.x`. Fall
-    back to the force criterion if the solver does not report an active
-    set.
+    topography region, exactly like the displacement field `opt.x`.
+
+    In a plastic calculation, the active set lacks the points that flow: their
+    pressure is held at the hardness, so their contact constraint is not
+    active. They carry load and are hence in contact, like all points under
+    compressive force. Without an active set, the force is the only criterion.
     """
+    carrying_load = np.asarray(force_xy) > 0
     active_set = getattr(opt, "active_set", None)
     if active_set is None:
-        return force_xy > 0
-    return np.asarray(
+        return carrying_load
+    return carrying_load | np.asarray(
         active_set[: force_xy.shape[0], : force_xy.shape[1]], dtype=bool
     )
 
