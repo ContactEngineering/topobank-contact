@@ -474,6 +474,15 @@ and the attributes
                 "Contact mechanics not implemented for line scans."
             )
 
+        if topography.unit is None:
+            # Gaps, displacements, areas and forces are reported in the unit of
+            # the measurement and converted to SI units for plotting
+            raise IncompatibleTopographyException(
+                "This measurement has no length unit. Contact mechanics reports "
+                "gaps, areas and forces in physical units; set the unit of the "
+                "measurement to run this calculation."
+            )
+
         # Limit size of topographies for which this calculation is possible
         nb_grid_pts_x, nb_grid_pts_y = topography.nb_grid_pts
         if nb_grid_pts_x * nb_grid_pts_y > CONTACT_MECHANICS_MAX_MB_GRID_PTS_PRODUCT:

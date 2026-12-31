@@ -15,6 +15,12 @@ Style for this changelog (keep to it so entries stay uniform):
 - Small related fixes may share one bullet. No trailing period on bullets.
 -->
 
+v1.9.3 (not yet released)
+-------------------------
+
+- BUG: A measurement without a length unit is refused with a message that says so,
+  instead of the calculation failing when it writes its first result
+
 v1.9.2 (30Dec26)
 ----------------
 
