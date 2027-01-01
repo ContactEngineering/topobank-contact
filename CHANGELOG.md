@@ -20,6 +20,7 @@ v1.9.3 (not yet released)
 
 - BUG: Maps with undefined points are computed again: these points are never in
   contact and have no gap, instead of the calculation failing on the gap statistics
+- MAINT: Requires the TopoBank release after 1.79.0
 
 v1.9.2 (30Dec26)
 ----------------

@@ -24,7 +24,7 @@ from topobank.analysis.registry import register_implementation
 from topobank.analysis.workflows import WorkflowImplementation
 from topobank.manager.models import Topography
 from topobank.manager.utils import render_deepzoom
-from topobank.supplib.json import ExtendedJSONEncoder
+from topobank_file_processing.json_values import ExtendedJSONEncoder
 
 APP_NAME = "topobank_contact"
 VIZ_CONTACT_MECHANICS = "contact-mechanics"
