@@ -67,6 +67,19 @@ def _extract_contacting_points(opt, force_xy):
     )
 
 
+def _gap(displacement_xy, heights, offset):
+    """
+    The gap between the deformed substrate and the surface. It is zero in
+    contact and not defined (NaN) where the heights are undefined: there is no
+    surface the substrate could have a distance to, or could touch.
+    """
+    gap_xy = displacement_xy - heights - offset
+    defined = np.logical_not(np.ma.getmaskarray(gap_xy))
+    gap_xy = np.array(np.ma.filled(gap_xy, np.nan), dtype=float)
+    gap_xy[defined & (gap_xy < 0.0)] = 0.0
+    return gap_xy
+
+
 def _next_contact_step(system, history=None, pentol=None, maxiter=None):
     """
     Run a full contact calculation. Try to guess displacement such that areas
@@ -186,8 +199,7 @@ def _next_contact_step(system, history=None, pentol=None, maxiter=None):
 
     area_per_pt = substrate.area_per_pt
     pressure_xy = force_xy / area_per_pt
-    gap_xy = displacement_xy - topography.heights() - opt.offset
-    gap_xy[gap_xy < 0.0] = 0.0
+    gap_xy = _gap(displacement_xy, topography.heights(), opt.offset)
 
     return (
         displacement_xy,
@@ -298,8 +310,7 @@ def _contact_at_given_load(
 
     area_per_pt = substrate.area_per_pt
     pressure_xy = force_xy / area_per_pt
-    gap_xy = displacement_xy - topography.heights() - opt.offset
-    gap_xy[gap_xy < 0.0] = 0.0
+    gap_xy = _gap(displacement_xy, topography.heights(), opt.offset)
 
     return (
         displacement_xy,
@@ -686,7 +697,10 @@ and the attributes
                 "pressureProbabilityDensityUnit": f"{pressure_unit}⁻¹",
             }
 
-            hist, edges = np.histogram(gap_xy, density=True, bins=50)
+            # Of the points with defined heights; the others have no gap
+            hist, edges = np.histogram(
+                gap_xy.data[np.isfinite(gap_xy.data)], density=True, bins=50
+            )
             data_dict.update(
                 {
                     "gap": (edges[1:-1] + edges[2:]) / 2,
