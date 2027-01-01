@@ -53,16 +53,33 @@ def _extract_contacting_points(opt, force_xy):
     constraint is active ('active_set'), which is more accurate than
     thresholding the force field. The active set is reported on the
     (possibly padded) computational domain and needs to be cropped to the
-    topography region, exactly like the displacement field `opt.x`. Fall
-    back to the force criterion if the solver does not report an active
-    set.
+    topography region, exactly like the displacement field `opt.x`.
+
+    In a plastic calculation, the active set lacks the points that flow: their
+    pressure is held at the hardness, so their contact constraint is not
+    active. They carry load and are hence in contact, like all points under
+    compressive force. Without an active set, the force is the only criterion.
     """
+    carrying_load = np.asarray(force_xy) > 0
     active_set = getattr(opt, "active_set", None)
     if active_set is None:
-        return force_xy > 0
-    return np.asarray(
+        return carrying_load
+    return carrying_load | np.asarray(
         active_set[: force_xy.shape[0], : force_xy.shape[1]], dtype=bool
     )
+
+
+def _gap(displacement_xy, heights, offset):
+    """
+    The gap between the deformed substrate and the surface. It is zero in
+    contact and not defined (NaN) where the heights are undefined: there is no
+    surface the substrate could have a distance to, or could touch.
+    """
+    gap_xy = displacement_xy - heights - offset
+    defined = np.logical_not(np.ma.getmaskarray(gap_xy))
+    gap_xy = np.array(np.ma.filled(gap_xy, np.nan), dtype=float)
+    gap_xy[defined & (gap_xy < 0.0)] = 0.0
+    return gap_xy
 
 
 def _next_contact_step(system, history=None, pentol=None, maxiter=None):
@@ -184,8 +201,7 @@ def _next_contact_step(system, history=None, pentol=None, maxiter=None):
 
     area_per_pt = substrate.area_per_pt
     pressure_xy = force_xy / area_per_pt
-    gap_xy = displacement_xy - topography.heights() - opt.offset
-    gap_xy[gap_xy < 0.0] = 0.0
+    gap_xy = _gap(displacement_xy, topography.heights(), opt.offset)
 
     return (
         displacement_xy,
@@ -296,8 +312,7 @@ def _contact_at_given_load(
 
     area_per_pt = substrate.area_per_pt
     pressure_xy = force_xy / area_per_pt
-    gap_xy = displacement_xy - topography.heights() - opt.offset
-    gap_xy[gap_xy < 0.0] = 0.0
+    gap_xy = _gap(displacement_xy, topography.heights(), opt.offset)
 
     return (
         displacement_xy,
@@ -794,7 +809,10 @@ and the attributes
                 "pressureProbabilityDensityUnit": f"{pressure_unit}⁻¹",
             }
 
-            hist, edges = np.histogram(gap_xy, density=True, bins=50)
+            # Of the points with defined heights; the others have no gap
+            hist, edges = np.histogram(
+                gap_xy.data[np.isfinite(gap_xy.data)], density=True, bins=50
+            )
             data_dict.update(
                 {
                     "gap": (edges[1:-1] + edges[2:]) / 2,

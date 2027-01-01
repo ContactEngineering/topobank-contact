@@ -15,12 +15,28 @@ Style for this changelog (keep to it so entries stay uniform):
 - Small related fixes may share one bullet. No trailing period on bullets.
 -->
 
-v1.9.1 (not yet released)
+v1.9.3 (not yet released)
 -------------------------
 
-- MAINT: Works with TopoBank 1.75
 - ENH: The ZIP download lists the calculation steps by increasing pressure,
   numbered consecutively, and records the order in which they were computed
+- BUG: Maps with undefined points are computed again: these points are never in
+  contact and have no gap, instead of the calculation failing on the gap statistics
+
+v1.9.2 (30Dec26)
+----------------
+
+- BUG: The contact area and contact maps of calculations with a hardness include
+  the points that deform plastically; the area was far too small since v1.9.0,
+  and existing results are computed again
+- CI: A release tag creates its page on GitHub from the changelog and uploads the
+  package to PyPI
+- CI: New commits are checked for passwords, keys and tokens
+
+v1.9.1 (22Dec26)
+----------------
+
+- MAINT: Works with TopoBank 1.77 and topobank-rest-api 1.2
 
 v1.9.0 (02Aug26)
 ----------------
