@@ -88,6 +88,42 @@ def test_contact_mechanics_step_file_annotations(simple_linear_2d_topography):
     )
 
 
+@pytest.mark.parametrize("substrate", ["nonperiodic", "periodic"])
+def test_plastic_points_are_in_contact(substrate):
+    # Pressures cannot exceed the hardness, so the contact area must be at
+    # least the mean pressure divided by the hardness, also in steps that did
+    # not converge
+    hardness = 0.02
+    pressures = [1e-3, 5e-3, 1e-2]
+    x, y = np.mgrid[:32, :32] / 32
+    heights = 0.05 * np.cos(6 * np.pi * x) * np.cos(4 * np.pi * y)
+    topography = FakeTopographyModel(
+        STTopography(heights, physical_sizes=(1.0, 1.0), unit="nm")
+    )
+    folder = ManifestSetFactory()
+    result = BoundaryElementMethod(
+        substrate=substrate,
+        hardness=hardness,
+        nsteps=None,
+        pressures=pressures,
+    ).topography_implementation(
+        AnalysisResultMock(topography, folder=folder),
+        progress_recorder=DummyProgressRecorder(),
+    )
+
+    areas = np.array(result["total_contact_areas"])
+    mean_pressures = np.array(result["mean_pressures"])
+    assert (areas >= mean_pressures / hardness * (1 - 1e-6)).all()
+
+    for i, area in enumerate(areas):
+        dataset = folder.read_xarray(f"step-{i}/nc/results.nc")
+        in_contact = dataset.contacting_points.data.astype(bool)
+        # Some points flow, and all points that carry load are in contact
+        assert np.isclose(dataset.pressure.data, hardness).any()
+        assert in_contact[dataset.pressure.data > 0].all()
+        assert area == pytest.approx(in_contact.mean())
+
+
 def test_contact_mechanics_physical_units(simple_linear_2d_topography):
     topography = FakeTopographyModel(simple_linear_2d_topography)
     folder = ManifestSetFactory()
@@ -195,3 +231,55 @@ def test_alert_if_topographys_periodicity_does_not_match(
     )
 
     assert len(result["alerts"]) == exp_num_alerts
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("substrate", ["nonperiodic", "periodic"])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        dict(nsteps=4, pressures=None),
+        dict(nsteps=None, pressures=[1e-3, 1e-2]),
+        dict(nsteps=None, pressures=[1e-3, 1e-2], hardness=0.02),
+    ],
+)
+def test_undefined_points_are_never_in_contact(substrate, kwargs):
+    """A map with undefined points is computed: there is no surface at these
+    points, so they carry no load, are not in contact and have no gap."""
+    x, y = np.mgrid[:32, :32] / 32
+    heights = np.ma.masked_array(0.05 * np.cos(6 * np.pi * x) * np.cos(4 * np.pi * y))
+    heights[10:14, 10:14] = np.ma.masked
+    # The highest point of the map, which would touch first
+    heights[0, 0] = np.ma.masked
+    undefined = np.ma.getmaskarray(heights)
+    topography = FakeTopographyModel(
+        STTopography(heights, physical_sizes=(1.0, 1.0), unit="nm")
+    )
+    folder = ManifestSetFactory()
+    result = BoundaryElementMethod(substrate=substrate, **kwargs).topography_implementation(
+        AnalysisResultMock(topography, folder=folder),
+        progress_recorder=DummyProgressRecorder(),
+    )
+
+    areas = result["total_contact_areas"]
+    assert len(areas) == (kwargs["nsteps"] or len(kwargs["pressures"]))
+    assert np.isfinite(result["mean_pressures"]).all()
+    assert np.isfinite(result["mean_gaps"]).all()
+    for i, area in enumerate(areas):
+        dataset = folder.read_xarray(f"step-{i}/nc/results.nc")
+        in_contact = dataset.contacting_points.data.astype(bool)
+        assert not in_contact[undefined].any()
+        assert (dataset.pressure.data[undefined] == 0).all()
+        # No gap where there is no surface; a gap everywhere else
+        assert np.isnan(dataset.gap.data[undefined]).all()
+        assert np.isfinite(dataset.gap.data[~undefined]).all()
+        assert (dataset.gap.data[~undefined] >= 0).all()
+        assert np.isfinite(dataset.displacement.data).all()
+        # The contact area is a fraction of all points of the map (the steps
+        # are stored in the order they were computed in, the results are
+        # listed by pressure)
+        assert any(a == pytest.approx(in_contact.mean()) for a in areas)
+        assert area > 0
+        distributions = folder.read_json(f"step-{i}/json/distributions.json")
+        assert np.isfinite(distributions["gap"]).all()
+        assert np.isfinite(distributions["gapProbabilityDensity"]).all()

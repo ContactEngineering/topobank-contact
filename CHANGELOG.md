@@ -18,10 +18,16 @@ Style for this changelog (keep to it so entries stay uniform):
 v1.9.3 (not yet released)
 -------------------------
 
-- MAINT: Requires the TopoBank release after 1.77.1
+- BUG: Maps with undefined points are computed again: these points are never in
+  contact and have no gap, instead of the calculation failing on the gap statistics
+- MAINT: Requires the TopoBank release after 1.79.0
 
-v1.9.2 (23Dec26)
+v1.9.2 (30Dec26)
 ----------------
+
+- BUG: The contact area and contact maps of calculations with a hardness include
+  the points that deform plastically; the area was far too small since v1.9.0,
+  and existing results are computed again
 - CI: A release tag creates its page on GitHub from the changelog and uploads the
   package to PyPI
 - CI: New commits are checked for passwords, keys and tokens
