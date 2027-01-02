@@ -15,14 +15,14 @@ Style for this changelog (keep to it so entries stay uniform):
 - Small related fixes may share one bullet. No trailing period on bullets.
 -->
 
-v1.9.3 (not yet released)
--------------------------
+v1.9.3 (02Jan27)
+----------------
 
 - BUG: A measurement without a length unit is refused with a message that says so,
   instead of the calculation failing when it writes its first result
 - BUG: Maps with undefined points are computed again: these points are never in
   contact and have no gap, instead of the calculation failing on the gap statistics
-- MAINT: Requires the TopoBank release after 1.79.0
+- MAINT: Requires TopoBank 1.80.0
 
 v1.9.2 (30Dec26)
 ----------------
