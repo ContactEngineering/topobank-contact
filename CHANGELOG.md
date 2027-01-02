@@ -18,6 +18,8 @@ Style for this changelog (keep to it so entries stay uniform):
 v1.9.3 (not yet released)
 -------------------------
 
+- ENH: The ZIP download lists the calculation steps by increasing pressure,
+  numbered consecutively, and records the order in which they were computed
 - BUG: Maps with undefined points are computed again: these points are never in
   contact and have no gap, instead of the calculation failing on the gap statistics
 - MAINT: Requires the TopoBank release after 1.79.0
