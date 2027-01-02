@@ -413,7 +413,8 @@ created by older versions of TopoBank), the steps are numbered in the order in
 which they were computed, which need not be the order of their pressures.
 
 'result.json' contains the data of the summary plots, one entry per calculation
-step in the order of the step numbers, in particular:
+step. Entries at the same position of these lists belong to the same step, whose
+directory is the entry of 'data_paths' at that position. In particular:
 
 - 'mean_pressures': mean pressure in units of the contact modulus E*. The mean
   pressure is the total force divided by the nominal area of contact A0.
