@@ -23,6 +23,20 @@ def test_contact_mechanics_incompatible_topography():
         )
 
 
+def test_contact_mechanics_of_a_measurement_without_unit_says_so():
+    """Files of x,y,z points carry no unit and the user may not have set one.
+    That used to fail when writing the result ('length_unit' of None)."""
+    x, y = np.mgrid[:16, :16] / 16
+    heights = 0.05 * np.cos(6 * np.pi * x) * np.cos(4 * np.pi * y)
+    topography = FakeTopographyModel(STTopography(heights, physical_sizes=(1.0, 1.0)))
+    assert topography.read().unit is None
+
+    with pytest.raises(IncompatibleTopographyException, match="no length unit"):
+        BoundaryElementMethod().topography_implementation(
+            AnalysisResultMock(topography, folder=ManifestSetFactory())
+        )
+
+
 def test_contact_mechanics_whether_given_pressures_in_result(
     simple_linear_2d_topography,
 ):

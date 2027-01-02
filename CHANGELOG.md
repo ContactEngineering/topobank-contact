@@ -18,6 +18,8 @@ Style for this changelog (keep to it so entries stay uniform):
 v1.9.3 (not yet released)
 -------------------------
 
+- BUG: A measurement without a length unit is refused with a message that says so,
+  instead of the calculation failing when it writes its first result
 - BUG: Maps with undefined points are computed again: these points are never in
   contact and have no gap, instead of the calculation failing on the gap statistics
 - MAINT: Requires the TopoBank release after 1.79.0
